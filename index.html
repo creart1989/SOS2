@@ -1,604 +1,976 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Musical Balatro — Demo</title>
-<style>
-:root{
-  --bg:#0b0610;
-  --panel:#161221;
-  --accent:#c88fc2;
-  --muted:#9b8aa0;
-  --gold:#ffd679;
-  --card:#1b1220;
-}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--bg);color:#eee;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif}
-.app{max-width:1100px;margin:12px auto;padding:12px;display:flex;flex-direction:column;gap:12px}
-.header{display:flex;align-items:center;gap:12px}
-.logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(180deg,#37132a,#1a0713);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent);font-size:18px}
-.title{font-size:20px;font-weight:700}
-.topinfo{margin-left:auto;display:flex;gap:12px;align-items:center;color:var(--muted)}
-.layout{display:flex;gap:12px}
-.left{flex:2;display:flex;flex-direction:column;gap:12px}
-.right{width:360px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musical Quiz - Deutsche Songs | Teste dein Musical-Wissen!</title>
+    <meta name="description" content="Spiele das ultimative Musical-Quiz mit deutschen Songs! Erkenne Songs aus Elisabeth, Tanz der Vampire, Mozart und vielen mehr. Einzelspieler und Mehrspieler-Modi verfügbar.">
+    <meta name="keywords" content="Musical Quiz, Deutsche Musicals, Elisabeth, Tanz der Vampire, Mozart, Phantom der Oper, Musical Songs">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        body { font-family: 'Poppins', sans-serif; }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .correct-answer {
+            animation: correctFlash 0.8s ease-out;
+        }
+        
+        @keyframes correctFlash {
+            0% { background-color: #10b981; transform: scale(1); }
+            50% { background-color: #059669; transform: scale(1.02); }
+            100% { background-color: #10b981; transform: scale(1); }
+        }
+        
+        .wrong-answer {
+            animation: wrongShake 0.6s ease-out;
+        }
+        
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
 
-/* Table area */
-.panel{background:linear-gradient(180deg,var(--panel),#09060a);border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 40px rgba(0,0,0,0.6)}
-.canvas{height:320px;border-radius:8px;background:linear-gradient(180deg,#12040a,#1b0712);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-.stage-spot{position:absolute;left:50%;top:18%;transform:translateX(-50%);width:520px;height:280px;border-radius:50%;background:radial-gradient(circle at 50% 10%, rgba(255,220,180,0.14) 0%, rgba(255,220,180,0.05) 10%, transparent 30%)}
+        .floating-notes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
 
-/* Hand / cards */
-.hand{display:flex;gap:10px;align-items:flex-end;justify-content:center;padding:10px;overflow-x:auto}
-.card{width:92px;height:132px;border-radius:10px;background:linear-gradient(180deg,#24102a,#1a0713);border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;justify-content:space-between;padding:8px;cursor:pointer;user-select:none;flex:0 0 auto;transition:transform .16s,box-shadow .16s}
-.card.big{width:110px;height:150px}
-.card .rank{font-weight:800;font-size:18px}
-.card .suit{font-size:28px}
-.card.joker{background:linear-gradient(180deg,#7a3fa5,#b26fc6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px}
-.card.selected{transform:translateY(-12px);box-shadow:0 16px 40px rgba(200,140,200,0.18);border:2px solid rgba(200,140,200,0.28)}
+        .note {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.1;
+            animation: float 15s infinite linear;
+        }
 
-/* Controls */
-.controls{display:flex;gap:8px;align-items:center;justify-content:center;padding-top:6px}
-.btn{background:linear-gradient(180deg,#281226,#3b1233);border:1px solid rgba(255,255,255,0.03);padding:10px 14px;border-radius:10px;color:#fff;cursor:pointer;font-weight:700}
-.btn.primary{background:linear-gradient(180deg,var(--accent),#b06aa4);color:#1b0611}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-
-/* right column */
-.side-block{padding:10px;border-radius:8px;background:linear-gradient(180deg,#110816,#1b0712);border:1px solid rgba(255,255,255,0.02)}
-.hud{display:flex;gap:12px;align-items:center;justify-content:space-between}
-.small{font-size:13px;color:var(--muted)}
-
-/* Joker list */
-.joker-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:40vh;overflow:auto;padding-top:8px}
-.joker-item{background:linear-gradient(180deg,#1b0c19,#241226);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);display:flex;gap:8px;align-items:center;cursor:pointer}
-.joker-item .ico{width:46px;height:46;border-radius:6px;background:linear-gradient(180deg,#2b0d2a,#501242);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold)}
-.joker-item .meta{font-size:13px}
-.joker-item .meta b{display:block;color:var(--accent);font-size:14px}
-
-/* Shop */
-.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.shop-card{background:linear-gradient(180deg,#141018,#1b0c19);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);display:flex;flex-direction:column;gap:6px;align-items:center}
-.shop-card button{margin-top:6px}
-
-/* log / messages */
-.log{min-height:48px;color:var(--gold);font-weight:700;display:flex;align-items:center;justify-content:center}
-
-/* footer */
-.footer{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
-
-/* responsive */
-@media (max-width:980px){
-  .layout{flex-direction:column}
-  .right{width:100%}
-}
-</style>
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); }
+            100% { transform: translateY(-100px) rotate(360deg); }
+        }
+    </style>
 </head>
-<body>
-<div class="app">
-  <div class="header">
-    <div class="logo">MS</div>
-    <div class="title">Musical Balatro — Demo</div>
-    <div class="topinfo">
-      <div class="small">Chips: <span id="ui-chips">100</span></div>
-      <div class="small">Runde: <span id="ui-round">1</span></div>
-    </div>
-  </div>
-
-  <div class="layout">
-    <div class="left">
-      <div class="panel">
-        <div class="canvas">
-          <div class="stage-spot"></div>
-          <div style="position:relative;z-index:3;width:100%;padding:6px;color:var(--muted);font-weight:700;text-align:center">Theaterbühne — Spielbrett</div>
-        </div>
-        <div style="height:8px"></div>
-
-        <div class="panel">
-          <div style="font-weight:800;color:var(--accent);text-align:center">Deine Hand</div>
-          <div id="hand" class="hand" aria-label="Spielerhand"></div>
-          <div class="controls">
-            <button id="btn-deal" class="btn primary">Hand austeilen (Ante)</button>
-            <button id="btn-draw" class="btn" disabled>Karten tauschen</button>
-            <button id="btn-joker" class="btn" disabled>Joker nutzen</button>
-            <button id="btn-showdown" class="btn" disabled>Showdown</button>
-          </div>
-          <div style="height:8px"></div>
-          <div class="log" id="log">Willkommen — drücke "Hand austeilen".</div>
-        </div>
-      </div>
+<body class="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 min-h-screen text-white overflow-x-hidden">
+    <!-- Schwebende Musiknoten im Hintergrund -->
+    <div class="floating-notes">
+        <div class="note" style="left: 10%; animation-delay: 0s;">🎵</div>
+        <div class="note" style="left: 20%; animation-delay: 2s;">🎶</div>
+        <div class="note" style="left: 30%; animation-delay: 4s;">🎼</div>
+        <div class="note" style="left: 40%; animation-delay: 6s;">🎭</div>
+        <div class="note" style="left: 50%; animation-delay: 8s;">🎵</div>
+        <div class="note" style="left: 60%; animation-delay: 10s;">🎶</div>
+        <div class="note" style="left: 70%; animation-delay: 12s;">🎼</div>
+        <div class="note" style="left: 80%; animation-delay: 14s;">🎭</div>
+        <div class="note" style="left: 90%; animation-delay: 16s;">🎵</div>
     </div>
 
-    <aside class="right">
-      <div class="side-block">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <div><b>Joker Besitz</b><div class="small">Wähle einen Joker, dann "Joker nutzen"</div></div>
-          <div><button id="btn-open-shop" class="btn">Shop</button></div>
+    <!-- Header -->
+    <header class="bg-black bg-opacity-30 backdrop-blur-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-yellow-400 to-pink-400 bg-clip-text text-transparent">
+                    🎭 Musical Quiz
+                </h1>
+                <div id="headerStatus" class="hidden md:flex items-center bg-green-600 text-white px-4 py-2 rounded-full text-sm">
+                    <div class="w-2 h-2 bg-green-300 rounded-full mr-2 animate-pulse"></div>
+                    🌐 Online - <span id="headerPlayerCount">0</span> Spieler aktiv
+                </div>
+            </div>
         </div>
-        <div style="height:8px"></div>
-        <div id="owned-jokers" class="joker-list"></div>
-      </div>
+    </header>
 
-      <div class="side-block">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <div><b>Shop</b><div class="small">Kaufe neue Musical-Joker</div></div>
-          <div><button id="btn-refresh-shop" class="btn small">Neu</button></div>
+    <!-- Hauptmenü -->
+    <div id="mainMenu" class="container mx-auto px-4 py-8">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-yellow-400 to-pink-400 bg-clip-text text-transparent pulse-animation">
+                🎭 Musical Quiz 🎵
+            </h1>
+            <p class="text-lg md:text-xl text-gray-300 mb-6">Erkenne deutsche Musical-Songs und zeige dein Wissen!</p>
+            <p class="text-sm text-gray-400 mb-4">Mit echten YouTube-Clips zu den Songs!</p>
+            <div id="onlineStatus" class="inline-flex items-center bg-green-600 text-white px-4 py-2 rounded-full text-sm">
+                <div class="w-2 h-2 bg-green-300 rounded-full mr-2 animate-pulse"></div>
+                🌐 Online - <span id="playerCount">0</span> Spieler aktiv
+            </div>
         </div>
-        <div style="height:8px"></div>
-        <div id="shop" class="shop-grid"></div>
-      </div>
+        
+        <div class="max-w-md mx-auto space-y-6">
+            <button onclick="startSinglePlayer()" class="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-all duration-300 transform hover:scale-105 shadow-lg">
+                🎮 Einzelspieler
+            </button>
+            
+            <button onclick="showMultiplayerMenu()" class="w-full bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-all duration-300 transform hover:scale-105 shadow-lg">
+                👥 Mehrspieler
+            </button>
+            
+            <button onclick="showHighscores()" class="w-full bg-gradient-to-r from-yellow-500 to-orange-600 hover:from-yellow-600 hover:to-orange-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-all duration-300 transform hover:scale-105 shadow-lg">
+                🏆 Bestenliste
+            </button>
 
-      <div class="side-block">
-        <div style="font-weight:800;color:var(--accent)">Spielinfo</div>
-        <div class="small" style="margin-top:6px">Mechanik: 5-Card Draw style. Jokers haben thematische Effekte. KI: Normal.</div>
-      </div>
-    </aside>
-  </div>
+            <button onclick="showInfo()" class="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-all duration-300 transform hover:scale-105 shadow-lg">
+                ℹ️ Spielregeln
+            </button>
+        </div>
 
-  <div class="footer">Demo — Musical/Joker-Thema. Speichere als index.html und öffne im Browser (mobil/desktop).</div>
-</div>
+        <!-- Info-Bereich -->
+        <div class="max-w-4xl mx-auto mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-xl p-6 text-center">
+                <div class="text-4xl mb-3">🎵</div>
+                <h3 class="text-xl font-bold mb-2">15+ Songs</h3>
+                <p class="text-gray-300">Aus den beliebtesten deutschen Musicals</p>
+            </div>
+            <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-xl p-6 text-center">
+                <div class="text-4xl mb-3">🎬</div>
+                <h3 class="text-xl font-bold mb-2">YouTube-Clips</h3>
+                <p class="text-gray-300">Höre die originalen Songs auf YouTube</p>
+            </div>
+            <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-xl p-6 text-center">
+                <div class="text-4xl mb-3">🏆</div>
+                <h3 class="text-xl font-bold mb-2">Bestenliste</h3>
+                <p class="text-gray-300">Vergleiche deine Punkte mit anderen</p>
+            </div>
+        </div>
+    </div>
 
-<script>
-/*
-  Musical Balatro — Demo
-  Features implemented:
-  - 5-card draw style rounds
-  - Chips, Ante, round counter
-  - 24 themed jokers (simple effects)
-  - Shop with purchasable jokers
-  - Simple AI opponent (used at showdown)
-  - All visuals inline (no external assets)
-*/
+    <!-- Spielregeln -->
+    <div id="infoScreen" class="container mx-auto px-4 py-8 hidden">
+        <div class="max-w-3xl mx-auto">
+            <h2 class="text-4xl font-bold text-center mb-8">📖 Spielregeln</h2>
+            <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-xl p-8 mb-6">
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3 text-yellow-400">🎯 Spielziel</h3>
+                        <p class="text-gray-300">Erkenne so viele Musical-Songs wie möglich und sammle Punkte!</p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3 text-blue-400">⏱️ Punktesystem</h3>
+                        <ul class="text-gray-300 space-y-2">
+                            <li>• Schnelle Antwort (25-30 Sek): 25-30 Punkte</li>
+                            <li>• Mittlere Geschwindigkeit (15-24 Sek): 15-24 Punkte</li>
+                            <li>• Langsame Antwort (1-14 Sek): 10-14 Punkte</li>
+                            <li>• Falsche Antwort: 0 Punkte</li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3 text-green-400">🎵 Audio-Hinweise</h3>
+                        <p class="text-gray-300">Klicke auf "🔊 Song auf YouTube anhören" um den originalen Song zu hören!</p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3 text-purple-400">👥 Mehrspieler</h3>
+                        <p class="text-gray-300">Erstelle einen Raum oder tritt einem bei. Alle Spieler beantworten die gleichen Fragen gleichzeitig.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center">
+                <button onclick="showMainMenu()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300">
+                    ← Zurück zum Hauptmenü
+                </button>
+            </div>
+        </div>
+    </div>
 
-// ---------- Config ----------
-const START_CHIPS = 100;
-const ANTE = 5;
-const MAX_HAND = 5;
-const AI_DIFFICULTY = 'normal'; // used to tune AI draw choices
+    <!-- Mehrspieler Menü -->
+    <div id="multiplayerMenu" class="container mx-auto px-4 py-8 hidden">
+        <div class="max-w-md mx-auto">
+            <h2 class="text-4xl font-bold text-center mb-8">👥 Mehrspieler Modus</h2>
+            
+            <div class="space-y-4 mb-8">
+                <input type="text" id="playerName" placeholder="Dein Name" class="w-full px-4 py-3 rounded-lg bg-gray-800 text-white border border-gray-600 focus:border-blue-500 focus:outline-none">
+                <input type="text" id="roomCode" placeholder="Raum-Code (optional)" class="w-full px-4 py-3 rounded-lg bg-gray-800 text-white border border-gray-600 focus:border-blue-500 focus:outline-none">
+            </div>
+            
+            <div class="space-y-4">
+                <button onclick="createRoom()" class="w-full bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300">
+                    🎪 Raum erstellen
+                </button>
+                
+                <button onclick="joinRoom()" class="w-full bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300">
+                    🚪 Raum beitreten
+                </button>
+                
+                <button onclick="showMainMenu()" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300">
+                    ← Zurück
+                </button>
+            </div>
+        </div>
+    </div>
 
-// ---------- Utility ----------
-function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
-function clone(o){ return JSON.parse(JSON.stringify(o)); }
-function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+    <!-- Warteraum -->
+    <div id="waitingRoom" class="container mx-auto px-4 py-8 hidden">
+        <div class="max-w-2xl mx-auto text-center">
+            <h2 class="text-4xl font-bold mb-4">⏳ Warteraum</h2>
+            <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-lg p-6 mb-6">
+                <p class="text-xl mb-2">Raum-Code:</p>
+                <p id="displayRoomCode" class="text-3xl font-bold text-yellow-400 mb-4">ABCD</p>
+                <p class="text-gray-300">Teile diesen Code mit anderen Spielern!</p>
+            </div>
+            
+            <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-lg p-6 mb-6">
+                <h3 class="text-xl font-bold mb-4">Spieler im Raum:</h3>
+                <div id="playerList" class="space-y-2">
+                    <!-- Spielerliste wird hier eingefügt -->
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <button onclick="startMultiplayerGame()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300">
+                    🎮 Spiel starten
+                </button>
+                <button onclick="leaveRoom()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300">
+                    🚪 Raum verlassen
+                </button>
+            </div>
+        </div>
+    </div>
 
-// ---------- Poker evaluation (simple 5-card evaluator) ----------
-const RANK_ORDER = {'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+    <!-- Spielbereich -->
+    <div id="gameArea" class="container mx-auto px-4 py-8 hidden">
+        <div class="max-w-4xl mx-auto">
+            <!-- Spieler-Info -->
+            <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-lg px-6 py-3">
+                    <span class="text-gray-300">Punkte: </span>
+                    <span id="currentScore" class="text-2xl font-bold text-yellow-400">0</span>
+                </div>
+                <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-lg px-6 py-3">
+                    <span class="text-gray-300">Frage: </span>
+                    <span id="questionNumber" class="text-2xl font-bold text-blue-400">1</span>
+                    <span class="text-gray-300"> / 10</span>
+                </div>
+                <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-lg px-6 py-3">
+                    <span class="text-gray-300">Zeit: </span>
+                    <span id="timeLeft" class="text-2xl font-bold text-red-400">30</span>
+                </div>
+            </div>
 
-function evaluate5(hand){
-  // expects 5 cards; returns {value:int, name:string, tiebreak:array}
-  // value: higher = better
-  const vals = hand.map(c=>RANK_ORDER[c.rank]).sort((a,b)=>a-b);
-  const suits = hand.map(c=>c.suit);
-  const counts = {}; for(const v of vals) counts[v]=(counts[v]||0)+1;
-  const freq = Object.values(counts).sort((a,b)=>b-a);
-  const flush = suits.every(s=>s===suits[0]);
-  let straight=true;
-  for(let i=1;i<vals.length;i++) if(vals[i] !== vals[i-1]+1) straight=false;
-  // special case A low straight? ignore for demo
-  if(straight && flush) return {value:8,name:'Straight Flush',tiebreak:vals.slice().reverse()};
-  if(freq[0]===4) return {value:7,name:'Four of a Kind',tiebreak:getTiebreak(vals,counts)};
-  if(freq[0]===3 && freq[1]===2) return {value:6,name:'Full House',tiebreak:getTiebreak(vals,counts)};
-  if(flush) return {value:5,name:'Flush',tiebreak:vals.slice().reverse()};
-  if(straight) return {value:4,name:'Straight',tiebreak:vals.slice().reverse()};
-  if(freq[0]===3) return {value:3,name:'Three of a Kind',tiebreak:getTiebreak(vals,counts)};
-  if(freq[0]===2 && freq[1]===2) return {value:2,name:'Two Pair',tiebreak:getTiebreak(vals,counts)};
-  if(freq[0]===2) return {value:1,name:'One Pair',tiebreak:getTiebreak(vals,counts)};
-  return {value:0,name:'High Card',tiebreak:vals.slice().reverse()};
-}
-function getTiebreak(vals,counts){
-  // return array for comparing hands deterministically
-  // prefer group values then kickers
-  const groups = {};
-  for(const v of vals){ groups[v] = (groups[v]||0)+1; }
-  const byCount = Object.keys(groups).map(k=>({v:parseInt(k),c:groups[k]})).sort((a,b)=>{ if(a.c!==b.c) return b.c-a.c; return b.v-a.v; });
-  const arr = [];
-  for(const g of byCount) arr.push(g.v);
-  // add remaining if needed
-  return arr.concat(vals.slice().reverse().filter(v=>!arr.includes(v)));
-}
+            <!-- Mehrspieler Scoreboard -->
+            <div id="multiplayerScores" class="hidden mb-6">
+                <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-lg p-4">
+                    <h3 class="text-lg font-bold mb-3 text-center">Aktuelle Punkte:</h3>
+                    <div id="scoresList" class="grid grid-cols-2 gap-2">
+                        <!-- Scores werden hier eingefügt -->
+                    </div>
+                </div>
+            </div>
 
-// ---------- Card / Deck ----------
-const SUITS = ['♠','♥','♦','♣'];
-const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+            <!-- Frage -->
+            <div class="bg-gradient-to-r from-gray-800 to-gray-700 bg-opacity-50 backdrop-blur-sm rounded-xl p-8 mb-8 text-center slide-in">
+                <div class="mb-6">
+                    <div class="text-6xl mb-4">🎵</div>
+                    <h2 class="text-2xl font-bold mb-4">Aus welchem Musical stammt dieser Song?</h2>
+                    <div class="bg-gray-900 bg-opacity-50 backdrop-blur-sm rounded-lg p-6 mb-4">
+                        <p id="songTitle" class="text-2xl md:text-3xl font-bold text-yellow-400 mb-2">"Ich gehör nur mir"</p>
+                        <p id="songHint" class="text-lg text-gray-300 mb-4">🎭 Hinweis: Ein Musical über eine starke Frau</p>
+                        <div class="mt-4">
+                            <button id="playHintBtn" onclick="playYouTubeHint()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300 text-sm md:text-base">
+                                🔊 Song auf YouTube anhören
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-function buildBaseDeck(){
-  const d=[];
-  for(const s of SUITS) for(const r of RANKS) d.push({type:'normal',suit:s,rank:r});
-  return d;
-}
+            <!-- Antwortmöglichkeiten -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                <button id="answer0" onclick="selectAnswer(0)" class="answer-btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl transition-all duration-300 transform hover:scale-105">
+                    A) Elisabeth
+                </button>
+                <button id="answer1" onclick="selectAnswer(1)" class="answer-btn bg-green-600 hover:bg-green-700 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl transition-all duration-300 transform hover:scale-105">
+                    B) Tanz der Vampire
+                </button>
+                <button id="answer2" onclick="selectAnswer(2)" class="answer-btn bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl transition-all duration-300 transform hover:scale-105">
+                    C) Rebecca
+                </button>
+                <button id="answer3" onclick="selectAnswer(3)" class="answer-btn bg-red-600 hover:bg-red-700 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl transition-all duration-300 transform hover:scale-105">
+                    D) Phantom der Oper
+                </button>
+            </div>
 
-// ---------- Jokers (24 themed) ----------
-function makeJokers(){
-  // Each joker: id,name,rarity,desc,price,apply(ownerObj,opponentObj,gameState)
-  const list = [];
-  function add(id,name,rarity,desc,price,applyFn){
-    list.push({id,name,rarity,desc,price,apply:applyFn});
-  }
-  // NOTE: effects are intentionally simple but meaningful for demo
-  add('J01','Patrick Stanke (Hero)','Legendary','Verdoppelt Gewinn bei nächstem Sieg.',100,(me,op,game)=>{ me.nextDouble=true; return 'Next win doubled.'; });
-  add('J02','Spotlight','Rare','Zeigt gegnerische Handstärke (Info).',40,(me,op,game)=>{ const r = evaluate5(op.hand); return 'Gegner: '+r.name; });
-  add('J03','Notenblattschub','Uncommon','+20 Chips sofort.',30,(me,op,game)=>{ game.chips += 20; return '+20 Chips erhalten.'; });
-  add('J04','Vorhangfall','Rare','Zwingt Gegner, 1 Karte zufällig abzuwerfen.',45,(me,op,game)=>{ if(op.hand.length>0) op.hand.splice(randInt(0,op.hand.length-1),1); return 'Gegner verliert 1 Karte.'; });
-  add('J05','Autogramm','Uncommon','Tausche 1 zufällige Karte mit Gegner.',35,(me,op,game)=>{ if(me.hand.length && op.hand.length){ const i=randInt(0,me.hand.length-1); const j=randInt(0,op.hand.length-1); [me.hand[i],op.hand[j]]=[op.hand[j],me.hand[i]]; } return 'Karte getauscht.'; });
-  add('J06','Applaus','Common','+10 Chips sofort.',18,(me,op,game)=>{ game.chips += 10; return '+10 Chips erhalten.'; });
-  add('J07','Kritiker','Uncommon','Gegner zieht 1 Karte als Strafe.',28,(me,op,game)=>{ op.hand.push(draw(game)); return 'Gegner zieht 1 Karte.'; });
-  add('J08','Chor','Common','Kopiert eine deiner Karten (für Wertung).',20,(me,op,game)=>{ if(me.hand.length){ me.hand.push(clone(me.hand[randInt(0,me.hand.length-1)])); } return 'Eine Karte wurde kopiert.'; });
-  add('J09','Regisseur','Rare','Setze 1 Karte in deiner Hand auf ein Ass (Demo).',45,(me,op,game)=>{ if(me.hand.length) me.hand[0].rank='A'; return 'Eine Karte wurde zum Ass.'; });
-  add('J10','Crescendo','Uncommon','+1 RankBoost (stärkt Auswertung).',30,(me,op,game)=>{ me.rankBoost=(me.rankBoost||0)+1; return 'Handstärke +1.'; });
-  add('J11','Backstage','Epic','Ziehe 2 Karten, wähle 1 (demo: ziehe 2).',60,(me,op,game)=>{ me.hand.push(draw(game)); me.hand.push(draw(game)); return '2 Karten gezogen.'; });
-  add('J12','Encore','Rare','Ziehe 1 Karte und behalte sie.',42,(me,op,game)=>{ me.hand.push(draw(game)); return '1 Karte gezogen.'; });
-  add('J13','Maskenball','Common','Verbirgt 1 Karte (UI only).',22,(me,op,game)=>{ me.mask=true; return 'Eine Karte ist verborgen.'; });
-  add('J14','Taktstock','Common','Erhöhe kleine Belohnung (+5).',18,(me,op,game)=>{ me.bonusSmall=(me.bonusSmall||0)+5; return '+5 Bonus bei nächstem Sieg.'; });
-  add('J15','Premiere','Uncommon','Erhöht Ante (risk/reward).',25,(me,op,game)=>{ game.ante = Math.min(50, game.ante+2); return 'Ante erhöht.'; });
-  add('J16','Kulisse','Rare','Mische deine Hand neu.',40,(me,op,game)=>{ me.hand = shuffle(me.hand); return 'Hand gemischt.'; });
-  add('J17','Solist','Epic','Ziehe & wähle: ziehe 2, entferne 1.',55,(me,op,game)=>{ me.hand.push(draw(game)); me.hand.push(draw(game)); return '2 gezogen.'; });
-  add('J18','Ovation','Common','+15 Chips.',25,(me,op,game)=>{ game.chips += 15; return '+15 Chips erhalten.'; });
-  add('J19','Souffleur','Uncommon','Bei Fehlzug: einmalig keine Strafe.',30,(me,op,game)=>{ me.souffleur=true; return 'Souffleur bereit.'; });
-  add('J20','Notenlager','Rare','Erhalte 1 zusätzliche Karte in Hand.',40,(me,op,game)=>{ me.hand.push(draw(game)); return '1 Karte erhalten.'; });
-  add('J21','Ensemble','Uncommon','Reduziert Gegner-Multiplier leicht.',28,(me,op,game)=>{ op.multiplier=(op.multiplier||1)*0.8; return 'Gegner-Multipl. reduziert.'; });
-  add('J22','Review','Common','Senkt gegnerische Belohnung etwas.',20,(me,op,game)=>{ op.penalty=(op.penalty||0)+5; return 'Gegner-Belohnung reduziert.'; });
-  add('J23','Signature','Rare','Setze eine Karte auf K (=King) (demo).',42,(me,op,game)=>{ if(me.hand.length) me.hand[0].rank='K'; return 'Eine Karte wurde auf K gesetzt.'; });
-  add('J24','Bravo','Uncommon','+8 Chips und kleine UI-Glanzanimation.',28,(me,op,game)=>{ game.chips +=8; return '+8 Chips'; });
+            <!-- Spiel beenden Button -->
+            <div class="text-center">
+                <button onclick="endGame()" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300">
+                    🏁 Spiel beenden
+                </button>
+            </div>
+        </div>
+    </div>
 
-  return list;
-}
+    <!-- Ergebnis -->
+    <div id="resultScreen" class="container mx-auto px-4 py-8 hidden">
+        <div class="max-w-2xl mx-auto text-center">
+            <div class="bg-gradient-to-r from-gray-800 to-gray-700 bg-opacity-50 backdrop-blur-sm rounded-xl p-8">
+                <div id="singlePlayerResult">
+                    <h2 class="text-4xl font-bold mb-6">🎉 Spiel beendet!</h2>
+                    <div class="text-6xl mb-4">🏆</div>
+                    <p class="text-2xl mb-4">Deine Punkte:</p>
+                    <p id="finalScore" class="text-5xl font-bold text-yellow-400 mb-6">0</p>
+                    <p id="scoreMessage" class="text-xl text-gray-300 mb-8">Großartig gespielt!</p>
+                </div>
 
-const ALL_JOKERS = makeJokers();
+                <div id="multiplayerResult" class="hidden">
+                    <h2 class="text-4xl font-bold mb-6">🎉 Spiel beendet!</h2>
+                    <div id="winnerAnnouncement" class="mb-6">
+                        <div class="text-6xl mb-4">👑</div>
+                        <p class="text-2xl mb-2">Gewinner:</p>
+                        <p id="winnerName" class="text-4xl font-bold text-yellow-400 mb-4">Spieler 1</p>
+                    </div>
+                    <div class="bg-gray-900 bg-opacity-50 backdrop-blur-sm rounded-lg p-6 mb-6">
+                        <h3 class="text-xl font-bold mb-4">Endstand:</h3>
+                        <div id="finalScoresList" class="space-y-2">
+                            <!-- Finale Scores werden hier eingefügt -->
+                        </div>
+                    </div>
+                </div>
 
-// ---------- Game State ----------
-let game = {
-  chips: START_CHIPS,
-  ante: ANTE,
-  round: 1,
-  deck: [],
-  player: {hand:[],rankBoost:0,nextDouble:false,bonusSmall:0,mask:false,souffleur:false,multiplier:1,penalty:0},
-  ai: {hand:[],multiplier:1,penalty:0},
-  playerJokers: [], // owned
-  shop: [],
-  phase: 'idle' // idle, dealt, draw, showdown
-};
+                <div class="space-y-4">
+                    <button onclick="showMainMenu()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300">
+                        🏠 Hauptmenü
+                    </button>
+                    <button onclick="playAgain()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300">
+                        🔄 Nochmal spielen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-// ---------- DOM ----------
-const ui = {
-  hand: document.getElementById('hand'),
-  btnDeal: document.getElementById('btn-deal'),
-  btnDraw: document.getElementById('btn-draw'),
-  btnJoker: document.getElementById('btn-joker'),
-  btnShowdown: document.getElementById('btn-showdown'),
-  log: document.getElementById('log'),
-  uiChips: document.getElementById('ui-chips'),
-  uiRound: document.getElementById('ui-round'),
-  ownedJokers: document.getElementById('owned-jokers'),
-  shop: document.getElementById('shop'),
-  btnOpenShop: document.getElementById('btn-open-shop'),
-  btnRefreshShop: document.getElementById('btn-refresh-shop')
-};
+    <!-- Bestenliste -->
+    <div id="highscoreScreen" class="container mx-auto px-4 py-8 hidden">
+        <div class="max-w-2xl mx-auto">
+            <h2 class="text-4xl font-bold text-center mb-8">🏆 Bestenliste</h2>
+            <div class="bg-gray-800 bg-opacity-50 backdrop-blur-sm rounded-xl p-6 mb-6">
+                <div id="highscoreList" class="space-y-3">
+                    <!-- Bestenliste wird hier eingefügt -->
+                </div>
+            </div>
+            <div class="text-center space-y-4">
+                <button onclick="clearHighscores()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition-all duration-300 text-sm">
+                    🗑️ Bestenliste löschen
+                </button>
+                <br>
+                <button onclick="showMainMenu()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300">
+                    ← Zurück zum Hauptmenü
+                </button>
+            </div>
+        </div>
+    </div>
 
-// ---------- Deck helpers ----------
-function resetDeck(){
-  game.deck = buildBaseDeck();
-  // add joker cards as special items into deck so they can appear in draws too
-  for(const j of ALL_JOKERS){ game.deck.push({type:'joker-card',joker:j}); }
-  shuffle(game.deck);
-}
-function draw(gameState){
-  if(gameState.deck.length === 0) resetDeck();
-  return gameState.deck.shift();
-}
+    <!-- Footer -->
+    <footer class="bg-black bg-opacity-30 backdrop-blur-sm mt-12">
+        <div class="container mx-auto px-4 py-6 text-center text-gray-400">
+            <p>&copy; 2024 Musical Quiz. Erstellt für Musical-Fans! 🎭</p>
+            <p class="text-sm mt-2">Alle Songs sind Eigentum ihrer jeweiligen Rechteinhaber.</p>
+        </div>
+    </footer>
 
-// ---------- UI render ----------
-function render(){
-  ui.uiChips.textContent = game.chips;
-  ui.uiRound.textContent = game.round;
-  renderHand();
-  renderOwnedJokers();
-  renderShop();
-  ui.btnDeal.disabled = (game.phase !== 'idle' && game.phase !== 'finished') || game.chips < game.ante;
-  ui.btnDraw.disabled = !(game.phase === 'dealt');
-  ui.btnJoker.disabled = !(game.player.playerJokers && game.player.playerJokers.length>0) || !(game.phase === 'dealt' || game.phase === 'draw');
-  ui.btnShowdown.disabled = !(game.phase === 'draw');
-}
+    <script>
+        // Spieldaten mit YouTube-Links
+        const musicalQuestions = [
+            {
+                song: "Ich gehör nur mir",
+                hint: "👑 Österreichische Kaiserin kämpft für ihre Freiheit",
+                answers: ["Elisabeth", "Tanz der Vampire", "Rebecca", "Phantom der Oper"],
+                correct: 0,
+                musical: "Elisabeth",
+                youtubeUrl: "https://www.youtube.com/watch?v=VrVZHxH2O1I"
+            },
+            {
+                song: "Unstillbare Gier",
+                hint: "🧛‍♂️ Graf von Krolock und seine dunklen Gelüste",
+                answers: ["Elisabeth", "Tanz der Vampire", "Mozart!", "Jekyll & Hyde"],
+                correct: 1,
+                musical: "Tanz der Vampire",
+                youtubeUrl: "https://www.youtube.com/watch?v=yqJkliB9FWs"
+            },
+            {
+                song: "Wie wird man seinen Schatten los",
+                hint: "🏰 Geheimnisvolle neue Herrin von Manderley",
+                answers: ["Cats", "Rebecca", "Mamma Mia", "Starlight Express"],
+                correct: 1,
+                musical: "Rebecca",
+                youtubeUrl: "https://www.youtube.com/watch?v=8kE7VK7bXQs"
+            },
+            {
+                song: "Gold von den Sternen",
+                hint: "🎼 Wolfgang Amadeus und sein Leben in Wien",
+                answers: ["Mozart!", "Elisabeth", "Ludwig²", "Ich war noch niemals in New York"],
+                correct: 0,
+                musical: "Mozart!",
+                youtubeUrl: "https://www.youtube.com/watch?v=Dp2SJN4UiE4"
+            },
+            {
+                song: "Die Musik der Nacht",
+                hint: "👻 Geheimnisvoller Bewohner der Pariser Oper",
+                answers: ["Tanz der Vampire", "Das Phantom der Oper", "Jekyll & Hyde", "Elisabeth"],
+                correct: 1,
+                musical: "Das Phantom der Oper",
+                youtubeUrl: "https://www.youtube.com/watch?v=77umP7IRxD4"
+            },
+            {
+                song: "Wahnsinn",
+                hint: "⚗️ Dr. Jekyll und sein dunkles Alter Ego",
+                answers: ["Jekyll & Hyde", "Sweeney Todd", "Tanz der Vampire", "Elisabeth"],
+                correct: 0,
+                musical: "Jekyll & Hyde",
+                youtubeUrl: "https://www.youtube.com/watch?v=NSehtaY6k1U"
+            },
+            {
+                song: "Ich war noch niemals in New York",
+                hint: "🗽 Udo Jürgens' Hits auf der Musicalbühne",
+                answers: ["Mamma Mia", "Ich war noch niemals in New York", "Hinterm Horizont", "We Will Rock You"],
+                correct: 1,
+                musical: "Ich war noch niemals in New York",
+                youtubeUrl: "https://www.youtube.com/watch?v=REmoXXSd-7k"
+            },
+            {
+                song: "Memory",
+                hint: "🐱 Grizabella erinnert sich an bessere Zeiten",
+                answers: ["Cats", "König der Löwen", "Tarzan", "Aladdin"],
+                correct: 0,
+                musical: "Cats",
+                youtubeUrl: "https://www.youtube.com/watch?v=4-L6rEm0rnY"
+            },
+            {
+                song: "Licht am Ende der Welt",
+                hint: "🚂 Züge rasen um die Weltmeisterschaft",
+                answers: ["Starlight Express", "Hinterm Horizont", "Mamma Mia", "We Will Rock You"],
+                correct: 0,
+                musical: "Starlight Express",
+                youtubeUrl: "https://www.youtube.com/watch?v=wKNhCjA0pdU"
+            },
+            {
+                song: "Mamma Mia",
+                hint: "🇬🇷 Griechische Insel mit ABBA-Hits",
+                answers: ["We Will Rock You", "Mamma Mia", "Ich war noch niemals in New York", "Hinterm Horizont"],
+                correct: 1,
+                musical: "Mamma Mia",
+                youtubeUrl: "https://www.youtube.com/watch?v=unfzfe8f9NI"
+            },
+            {
+                song: "Der letzte Tanz",
+                hint: "👑 Sisis tragisches Ende in Genf",
+                answers: ["Elisabeth", "Marie Antoinette", "Anastasia", "Rebecca"],
+                correct: 0,
+                musical: "Elisabeth",
+                youtubeUrl: "https://www.youtube.com/watch?v=VrVZHxH2O1I"
+            },
+            {
+                song: "Endlos die Prärie",
+                hint: "🦁 Simba findet seinen Platz im Kreis des Lebens",
+                answers: ["Tarzan", "König der Löwen", "Dschungelbuch", "Cats"],
+                correct: 1,
+                musical: "König der Löwen",
+                youtubeUrl: "https://www.youtube.com/watch?v=25QyCxVkXwQ"
+            },
+            {
+                song: "Hinterm Horizont",
+                hint: "🎸 Udo Lindenbergs Musik trifft DDR-Geschichte",
+                answers: ["We Will Rock You", "Hinterm Horizont", "Ludwig²", "Mozart!"],
+                correct: 1,
+                musical: "Hinterm Horizont",
+                youtubeUrl: "https://www.youtube.com/watch?v=GoSq-yZcJ-4"
+            },
+            {
+                song: "We Will Rock You",
+                hint: "👑 Queen-Hits in einer futuristischen Welt",
+                answers: ["We Will Rock You", "Mamma Mia", "Ich war noch niemals in New York", "Hinterm Horizont"],
+                correct: 0,
+                musical: "We Will Rock You",
+                youtubeUrl: "https://www.youtube.com/watch?v=-tJYN-eG1zk"
+            },
+            {
+                song: "Totale Finsternis",
+                hint: "🧛‍♂️ Sarah zwischen Liebe und Vampir-Fluch",
+                answers: ["Elisabeth", "Tanz der Vampire", "Rebecca", "Jekyll & Hyde"],
+                correct: 1,
+                musical: "Tanz der Vampire",
+                youtubeUrl: "https://www.youtube.com/watch?v=yqJkliB9FWs"
+            }
+        ];
 
-// Render player's hand
-function renderHand(){
-  ui.hand.innerHTML = '';
-  for(let i=0;i<game.player.hand.length;i++){
-    const c = game.player.hand[i];
-    const el = document.createElement('div');
-    el.className = 'card';
-    if(c.type === 'normal'){
-      el.innerHTML = `<div class="rank">${c.rank}</div><div class="suit">${c.suit}</div><div style="font-size:11px;color:var(--muted)">${c.suit}</div>`;
-      el.addEventListener('click', ()=> toggleSelect(i));
-    } else if(c.type === 'joker-card'){
-      el.classList.add('joker');
-      el.innerHTML = `<div style="text-align:center;font-weight:900">${c.joker.icon || '★'}</div><div style="font-size:11px;color:var(--muted)">${c.joker.name}</div>`;
-      el.addEventListener('click', ()=> useJokerInHand(i));
-    }
-    if(c._selected) el.classList.add('selected');
-    ui.hand.appendChild(el);
-  }
-}
+        // Spielzustand
+        let gameState = {
+            mode: 'single',
+            currentQuestion: 0,
+            score: 0,
+            timeLeft: 30,
+            timer: null,
+            questions: [],
+            isGameActive: false,
+            playerName: '',
+            roomCode: '',
+            players: [],
+            scores: {}
+        };
 
-// Render owned jokers
-function renderOwnedJokers(){
-  ui.ownedJokers.innerHTML = '';
-  for(const j of game.playerJokers){
-    const el = document.createElement('div'); el.className='joker-item';
-    el.innerHTML = `<div class="ico">${j.icon||'★'}</div><div class="meta"><b>${j.name}</b><div class="small">${j.desc}</div></div>`;
-    el.addEventListener('click', ()=> selectOwnedJoker(j));
-    ui.ownedJokers.appendChild(el);
-  }
-}
+        // Lokaler Speicher für Bestenliste
+        function getHighscores() {
+            return JSON.parse(localStorage.getItem('musicalQuizHighscores') || '[]');
+        }
 
-// Render shop cards
-function renderShop(){
-  ui.shop.innerHTML = '';
-  for(const s of game.shop){
-    const el = document.createElement('div'); el.className='shop-card';
-    el.innerHTML = `<div style="font-weight:800;color:var(--accent)">${s.name}</div><div class="small">${s.rarity} — ${s.desc}</div><div style="font-weight:900;margin-top:6px">${s.price} chips</div>`;
-    const b = document.createElement('button'); b.className='btn'; b.textContent='Kaufen';
-    b.addEventListener('click', ()=> buyFromShop(s));
-    el.appendChild(b);
-    ui.shop.appendChild(el);
-  }
-}
+        function saveHighscore(name, score) {
+            const highscores = getHighscores();
+            highscores.push({ name, score, date: new Date().toLocaleDateString() });
+            highscores.sort((a, b) => b.score - a.score);
+            highscores.splice(10);
+            localStorage.setItem('musicalQuizHighscores', JSON.stringify(highscores));
+        }
 
-// ---------- Selection / actions ----------
-function toggleSelect(idx){
-  if(game.phase !== 'dealt' && game.phase !== 'draw') return;
-  const c = game.player.hand[idx];
-  if(!c._selected) c._selected = true; else c._selected = false;
-  renderHand();
-}
+        function clearHighscores() {
+            if (confirm('Möchtest du wirklich die gesamte Bestenliste löschen?')) {
+                localStorage.removeItem('musicalQuizHighscores');
+                displayHighscores();
+            }
+        }
 
-// Use joker card in hand (joker-card type)
-function useJokerInHand(idx){
-  const c = game.player.hand[idx];
-  if(c.type !== 'joker-card') return;
-  const j = c.joker;
-  const res = j.apply(game.player, game.ai, game);
-  appendLog('Joker (in Hand) genutzt: '+j.name+' → '+res);
-  // remove that joker card
-  game.player.hand.splice(idx,1);
-  render();
-}
+        // Navigation
+        function showMainMenu() {
+            hideAllScreens();
+            document.getElementById('mainMenu').classList.remove('hidden');
+            resetGame();
+        }
 
-// Select owned joker to activate
-let selectedOwnedJoker = null;
-function selectOwnedJoker(j){
-  selectedOwnedJoker = j;
-  appendLog('Joker ausgewählt: '+j.name+' — klicke "Joker nutzen"');
-}
+        function showMultiplayerMenu() {
+            hideAllScreens();
+            document.getElementById('multiplayerMenu').classList.remove('hidden');
+        }
 
-// Use owned joker
-function useOwnedJoker(){
-  if(!selectedOwnedJoker) { appendLog('Kein Joker ausgewählt.'); return; }
-  const res = selectedOwnedJoker.apply(game.player, game.ai, game);
-  appendLog('Joker genutzt: '+selectedOwnedJoker.name+' → '+res);
-  // remove one instance from owned (consume)
-  const idx = game.playerJokers.findIndex(x=>x.id === selectedOwnedJoker.id);
-  if(idx>=0) game.playerJokers.splice(idx,1);
-  selectedOwnedJoker = null;
-  render();
-}
+        function showHighscores() {
+            hideAllScreens();
+            document.getElementById('highscoreScreen').classList.remove('hidden');
+            displayHighscores();
+        }
 
-// Toggle draw selection and perform draw (swap)
-function performDraw(){
-  if(game.phase !== 'dealt') return;
-  // collect selected indices
-  const toReplace = [];
-  for(let i=0;i<game.player.hand.length;i++) if(game.player.hand[i]._selected) toReplace.push(i);
-  // limit to 3 for classic feel (but allow more)
-  if(toReplace.length>3){ appendLog('Maximal 3 Karten tauschen.'); toReplace.splice(3); }
-  for(const idx of toReplace){
-    game.player.hand[idx] = draw(game);
-  }
-  // AI draw
-  aiDraw();
-  game.phase = 'draw';
-  appendLog('Tausch fertig — klicke Showdown.');
-  render();
-}
+        function showInfo() {
+            hideAllScreens();
+            document.getElementById('infoScreen').classList.remove('hidden');
+        }
 
-// AI draw behaviour (simple)
-function aiDraw(){
-  // simple: replace a couple of low cards
-  const hand = game.ai.hand;
-  const values = hand.map(c=>RANK_ORDER[c.rank] || 0);
-  // replace up to 3 lowest
-  const pairs = hand.map((c,i)=>({v:RANK_ORDER[c.rank]||0,i:i}));
-  pairs.sort((a,b)=>a.v-b.v);
-  const numReplace = (AI_DIFFICULTY==='hard'?3: (AI_DIFFICULTY==='normal'?2:1));
-  for(let k=0;k<numReplace && k<pairs.length;k++){
-    const idx=pairs[k].i;
-    hand[idx] = draw(game);
-  }
-}
+        function hideAllScreens() {
+            const screens = ['mainMenu', 'multiplayerMenu', 'waitingRoom', 'gameArea', 'resultScreen', 'highscoreScreen', 'infoScreen'];
+            screens.forEach(screen => {
+                document.getElementById(screen).classList.add('hidden');
+            });
+        }
 
-// Showdown: evaluate both best 5-card hands (if more than 5 cards, choose best 5 - naive approach)
-function showdown(){
-  if(game.phase !== 'draw') return;
-  // ensure both have 5 cards: if more, pick best combination by brute force (choose 5 out of n)
-  const playerBest = bestHandScore(game.player.hand);
-  const aiBest = bestHandScore(game.ai.hand);
-  let resultMsg = `Du: ${playerBest.name}  —  Gegner: ${aiBest.name}. `;
-  // incorporate boosts
-  let playerValue = playerBest.value + (game.player.rankBoost||0);
-  let aiValue = aiBest.value + (game.ai.rankBoost||0);
-  // tie break by tiebreak arrays
-  if(playerValue > aiValue) {
-    let gain = (playerBest.value + 1) * 10 + (game.player.bonusSmall||0);
-    if(game.player.nextDouble) { gain *= 2; game.player.nextDouble=false; }
-    game.chips += gain;
-    resultMsg += `Du gewinnst! +${gain} Chips.`;
-  } else if(playerValue < aiValue){
-    let loss = Math.max(5, (aiBest.value + 1) * 5 - (game.player.souffleur?5:0));
-    game.chips = Math.max(0, game.chips - loss);
-    resultMsg += `Du verlierst. -${loss} Chips.`;
-  } else {
-    // tie: compare tiebreak arrays
-    const t1 = playerBest.tiebreak; const t2 = aiBest.tiebreak;
-    let tieWinner = 0; // 1 player, -1 ai, 0 tie
-    for(let i=0;i<Math.max(t1.length,t2.length);i++){
-      const a = t1[i]||0; const b = t2[i]||0;
-      if(a>b){ tieWinner=1; break; }
-      if(b>a){ tieWinner=-1; break; }
-    }
-    if(tieWinner===1){ game.chips += 15; resultMsg += 'Unentschieden (Kicker zugunsten Spieler): +15 Chips'; }
-    else if(tieWinner===-1){ game.chips = Math.max(0,game.chips-15); resultMsg += 'Unentschieden (Kicker zugunsten Gegner): -15 Chips'; }
-    else resultMsg += 'Unentschieden (keine Änderung).';
-  }
+        // Einzelspieler
+        function startSinglePlayer() {
+            gameState.mode = 'single';
+            gameState.playerName = 'Spieler';
+            initializeGame();
+            hideAllScreens();
+            document.getElementById('gameArea').classList.remove('hidden');
+            document.getElementById('multiplayerScores').classList.add('hidden');
+            startGame();
+        }
 
-  appendLog(resultMsg);
-  // end of round housekeeping
-  game.round++;
-  game.phase = 'finished';
-  // cleanup temporary states
-  game.player.rankBoost = 0; game.ai.rankBoost = 0; game.player.bonusSmall=0; game.player.souffleur=false;
-  // give small chance to drop a joker card into player hand (loot)
-  if(Math.random() < 0.18) {
-    const j = clone(ALL_JOKERS[randInt(0,ALL_JOKERS.length-1)]);
-    game.playerJokers.push(j);
-    appendLog('Bonus! Du erhältst einen Joker: '+j.name);
-  }
-  render();
-}
+        // Mehrspieler
+        function createRoom() {
+            const playerName = document.getElementById('playerName').value.trim();
+            if (!playerName) {
+                alert('Bitte gib deinen Namen ein!');
+                return;
+            }
+            
+            gameState.playerName = playerName;
+            gameState.roomCode = generateRoomCode();
+            gameState.players = [{ name: playerName, score: 0, id: 'host' }];
+            gameState.scores = { [playerName]: 0 };
+            
+            showWaitingRoom();
+        }
 
-// Choose best 5-card hand out of available cards (brute-force if necessary)
-function bestHandScore(cards){
-  // cards: array length >=5 usually equality; return best evaluate5
-  if(cards.length === 5) return evaluate5(cards);
-  // choose combinations of 5
-  let best = null;
-  const n = cards.length;
-  const idx = [...Array(n).keys()];
-  const comb = (arr,k)=>{ // returns array of arrays of indices
-    const res=[];
-    const rec=(start,cur)=>{
-      if(cur.length===k){ res.push(cur.slice()); return; }
-      for(let i=start;i<arr.length;i++){ cur.push(arr[i]); rec(i+1,cur); cur.pop(); }
-    };
-    rec(0,[]);
-    return res;
-  };
-  const combos = comb(idx,5);
-  for(const c of combos){
-    const hand = c.map(i=>cards[i]);
-    const ev = evaluate5(hand);
-    if(!best || ev.value > best.value || (ev.value===best.value && compareTiebreak(ev.tiebreak,best.tiebreak)>0)){
-      best = ev;
-    }
-  }
-  return best;
-}
-function compareTiebreak(a,b){
-  for(let i=0;i<Math.max(a.length,b.length);i++){
-    const A=a[i]||0; const B=b[i]||0;
-    if(A>B) return 1;
-    if(A<B) return -1;
-  }
-  return 0;
-}
+        function joinRoom() {
+            const playerName = document.getElementById('playerName').value.trim();
+            const roomCode = document.getElementById('roomCode').value.trim().toUpperCase();
+            
+            if (!playerName) {
+                alert('Bitte gib deinen Namen ein!');
+                return;
+            }
+            
+            if (!roomCode) {
+                alert('Bitte gib einen Raum-Code ein!');
+                return;
+            }
+            
+            gameState.playerName = playerName;
+            gameState.roomCode = roomCode;
+            gameState.players = [
+                { name: 'Host', score: 0, id: 'host' },
+                { name: playerName, score: 0, id: 'player' }
+            ];
+            gameState.scores = { 'Host': 0, [playerName]: 0 };
+            
+            showWaitingRoom();
+        }
 
-// ---------- Shop ----------
-function refreshShop(){
-  const pool = shuffle(clone(ALL_JOKERS));
-  game.shop = pool.slice(0,4).map(j=>{ return {id:j.id,name:j.name,rarity:j.rarity,desc:j.desc,price:j.price||randInt(18,60),apply:j.apply}; });
-  render();
-}
-function buyFromShop(s){
-  if(game.chips < s.price){ appendLog('Nicht genug Chips!'); return; }
-  game.chips -= s.price;
-  // add joker to owned list
-  // find full joker by id
-  const full = ALL_JOKERS.find(x=>x.id===s.id);
-  game.playerJokers.push(full);
-  appendLog('Gekauft: '+s.name);
-  render();
-}
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let result = '';
+            for (let i = 0; i < 4; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
 
-// ---------- Logging ----------
-function appendLog(msg){
-  ui.log.textContent = msg;
-}
+        function showWaitingRoom() {
+            hideAllScreens();
+            document.getElementById('waitingRoom').classList.remove('hidden');
+            document.getElementById('displayRoomCode').textContent = gameState.roomCode;
+            updatePlayerList();
+        }
 
-// ---------- Game flow ----------
-ui.btnDeal.addEventListener('click', ()=>{
-  if(game.chips < game.ante){ appendLog('Nicht genug Chips für Ante.'); return; }
-  game.chips -= game.ante;
-  startDeal();
-});
-ui.btnDraw.addEventListener('click', ()=>{ performDraw(); });
-ui.btnJoker.addEventListener('click', ()=>{ useOwnedJoker(); });
-ui.btnShowdown.addEventListener('click', ()=>{ showdown(); });
-ui.btnRefreshShop.addEventListener('click', ()=>{ refreshShop(); });
-ui.btnOpenShop.addEventListener('click', ()=>{ refreshShop(); appendLog('Shop geöffnet.'); });
+        function updatePlayerList() {
+            const playerList = document.getElementById('playerList');
+            playerList.innerHTML = '';
+            
+            gameState.players.forEach((player, index) => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'bg-gray-700 rounded-lg p-3 flex items-center justify-between';
+                playerDiv.innerHTML = `
+                    <span class="font-semibold">${player.name}</span>
+                    <span class="text-sm text-gray-400">${player.id === 'host' ? '👑 Host' : '👤 Spieler'}</span>
+                `;
+                playerList.appendChild(playerDiv);
+            });
+        }
 
-// start a deal
-function startDeal(){
-  resetDeck();
-  // give player & ai 5 cards
-  game.player.hand = []; game.ai.hand = [];
-  for(let i=0;i<MAX_HAND;i++){
-    game.player.hand.push(draw(game));
-    game.ai.hand.push(draw(game));
-  }
-  // player may have extra jokercards in hand due to prior effects
-  game.phase = 'dealt';
-  appendLog('Hand ausgeteilt. Wähle Karten zum Tauschen (max 3) oder nutze Joker.');
-  render();
-}
+        function startMultiplayerGame() {
+            gameState.mode = 'multiplayer';
+            initializeGame();
+            hideAllScreens();
+            document.getElementById('gameArea').classList.remove('hidden');
+            document.getElementById('multiplayerScores').classList.remove('hidden');
+            updateMultiplayerScores();
+            startGame();
+        }
 
-// perform draw (swap selected)
-function performDraw(){
-  // replace selected ones
-  const selectedIndices = game.player.hand.map((c,i)=> c._selected? i: -1).filter(i=>i>=0);
-  if(selectedIndices.length===0){ appendLog('Keine Karten für Tausch gewählt.'); game.phase='draw'; ui.btnShowdown.disabled=false; ui.btnDraw.disabled=true; return; }
-  if(selectedIndices.length > 3){ appendLog('Maximal 3 Karten tauschen.'); selectedIndices.splice(3); }
-  for(const idx of selectedIndices){
-    game.player.hand[idx] = draw(game);
-  }
-  // AI draw
-  aiDraw();
-  // clear selections
-  game.player.hand.forEach(c=>c._selected=false);
-  game.phase = 'draw';
-  appendLog('Tausch durchgeführt — klicke Showdown.');
-  render();
-}
+        function leaveRoom() {
+            showMainMenu();
+        }
 
-// AI Draw already implemented above as aiDraw()
+        // Spiellogik
+        function initializeGame() {
+            gameState.currentQuestion = 0;
+            gameState.score = 0;
+            gameState.timeLeft = 30;
+            gameState.questions = shuffleArray([...musicalQuestions]).slice(0, 10);
+            gameState.isGameActive = true;
+            
+            if (gameState.mode === 'multiplayer') {
+                gameState.players.forEach(player => {
+                    gameState.scores[player.name] = 0;
+                });
+            }
+        }
 
-// start new game/round after finished
-function startRound(){
-  game.player.hand = []; game.ai.hand = [];
-  game.phase = 'idle';
-  appendLog('Neue Runde bereit. Drücke "Hand austeilen".');
-  render();
-}
+        function startGame() {
+            displayQuestion();
+            startTimer();
+        }
 
-// ---------- Initialization ----------
-function init(){
-  game.chips = START_CHIPS; game.ante = ANTE; game.round = 1;
-  // give player a few starter jokers
-  game.playerJokers = [ALL_JOKERS[5],ALL_JOKERS[6]];
-  // prepare shop
-  refreshShop();
-  startRound();
-}
+        function displayQuestion() {
+            const question = gameState.questions[gameState.currentQuestion];
+            
+            document.getElementById('songTitle').textContent = `"${question.song}"`;
+            document.getElementById('songHint').textContent = question.hint;
+            document.getElementById('questionNumber').textContent = gameState.currentQuestion + 1;
+            
+            // YouTube-Button zurücksetzen
+            const playBtn = document.getElementById('playHintBtn');
+            playBtn.textContent = '🔊 Song auf YouTube anhören';
+            playBtn.disabled = false;
+            
+            // Antworten anzeigen
+            const shuffledAnswers = shuffleAnswers(question);
+            shuffledAnswers.forEach((answer, index) => {
+                const button = document.getElementById(`answer${index}`);
+                button.textContent = `${String.fromCharCode(65 + index)}) ${answer.text}`;
+                button.dataset.correct = answer.isCorrect;
+                button.className = 'answer-btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl transition-all duration-300 transform hover:scale-105';
+                button.disabled = false;
+            });
+            
+            if (gameState.mode === 'single') {
+                document.getElementById('currentScore').textContent = gameState.score;
+            }
+        }
 
-// helper randInt
-function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+        function shuffleAnswers(question) {
+            const answers = question.answers.map((answer, index) => ({
+                text: answer,
+                isCorrect: index === question.correct
+            }));
+            return shuffleArray(answers);
+        }
 
-// ---------- register service worker (optional) ----------
-if('serviceWorker' in navigator){
-  try { navigator.serviceWorker.register('service-worker.js').catch(()=>{}); } catch(e){}
-}
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
 
-// ---------- kick off ----------
-init();
-render();
+        function startTimer() {
+            gameState.timeLeft = 30;
+            document.getElementById('timeLeft').textContent = gameState.timeLeft;
+            
+            gameState.timer = setInterval(() => {
+                gameState.timeLeft--;
+                document.getElementById('timeLeft').textContent = gameState.timeLeft;
+                
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timer);
+                    selectAnswer(-1);
+                }
+            }, 1000);
+        }
 
-</script>
-</body>
+        function selectAnswer(answerIndex) {
+            if (!gameState.isGameActive) return;
+            
+            clearInterval(gameState.timer);
+            
+            const buttons = document.querySelectorAll('.answer-btn');
+            let correctIndex = -1;
+            
+            buttons.forEach((button, index) => {
+                if (button.dataset.correct === 'true') {
+                    correctIndex = index;
+                }
+            });
+            
+            buttons.forEach((button, index) => {
+                button.disabled = true;
+                if (button.dataset.correct === 'true') {
+                    button.className = 'answer-btn bg-green-600 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl correct-answer';
+                } else if (index === answerIndex) {
+                    button.className = 'answer-btn bg-red-600 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl wrong-answer';
+                } else {
+                    button.className = 'answer-btn bg-gray-600 text-white font-bold py-6 px-8 rounded-xl text-lg md:text-xl';
+                }
+            });
+            
+            if (answerIndex === correctIndex) {
+                const points = Math.max(10, gameState.timeLeft);
+                if (gameState.mode === 'single') {
+                    gameState.score += points;
+                } else {
+                    gameState.scores[gameState.playerName] += points;
+                }
+            }
+            
+            setTimeout(() => {
+                nextQuestion();
+            }, 2000);
+        }
+
+        function nextQuestion() {
+            gameState.currentQuestion++;
+            
+            if (gameState.currentQuestion >= gameState.questions.length) {
+                endGame();
+            } else {
+                displayQuestion();
+                startTimer();
+                if (gameState.mode === 'multiplayer') {
+                    updateMultiplayerScores();
+                }
+            }
+        }
+
+        function updateMultiplayerScores() {
+            const scoresList = document.getElementById('scoresList');
+            scoresList.innerHTML = '';
+            
+            Object.entries(gameState.scores).forEach(([name, score]) => {
+                const scoreDiv = document.createElement('div');
+                scoreDiv.className = 'bg-gray-700 rounded p-2 text-center';
+                scoreDiv.innerHTML = `
+                    <div class="font-semibold">${name}</div>
+                    <div class="text-yellow-400 font-bold">${score}</div>
+                `;
+                scoresList.appendChild(scoreDiv);
+            });
+        }
+
+        function endGame() {
+            gameState.isGameActive = false;
+            clearInterval(gameState.timer);
+            
+            hideAllScreens();
+            document.getElementById('resultScreen').classList.remove('hidden');
+            
+            if (gameState.mode === 'single') {
+                showSinglePlayerResult();
+            } else {
+                showMultiplayerResult();
+            }
+        }
+
+        function showSinglePlayerResult() {
+            document.getElementById('singlePlayerResult').classList.remove('hidden');
+            document.getElementById('multiplayerResult').classList.add('hidden');
+            
+            document.getElementById('finalScore').textContent = gameState.score;
+            
+            let message = '';
+            if (gameState.score >= 250) {
+                message = '🌟 Fantastisch! Du bist ein wahrer Musical-Experte!';
+            } else if (gameState.score >= 200) {
+                message = '🎭 Sehr gut! Du kennst dich bestens mit Musicals aus!';
+            } else if (gameState.score >= 150) {
+                message = '🎵 Gut gemacht! Du hast solides Musical-Wissen!';
+            } else if (gameState.score >= 100) {
+                message = '🎪 Nicht schlecht! Da ist noch Luft nach oben!';
+            } else {
+                message = '🎼 Ein Anfang ist gemacht! Übe weiter!';
+            }
+            
+            document.getElementById('scoreMessage').textContent = message;
+            
+            const name = prompt('Gib deinen Namen für die Bestenliste ein:') || 'Anonym';
+            saveHighscore(name, gameState.score);
+        }
+
+        function showMultiplayerResult() {
+            document.getElementById('singlePlayerResult').classList.add('hidden');
+            document.getElementById('multiplayerResult').classList.remove('hidden');
+            
+            const sortedPlayers = Object.entries(gameState.scores).sort((a, b) => b[1] - a[1]);
+            const winner = sortedPlayers[0];
+            
+            document.getElementById('winnerName').textContent = winner[0];
+            
+            const finalScoresList = document.getElementById('finalScoresList');
+            finalScoresList.innerHTML = '';
+            
+            sortedPlayers.forEach(([name, score], index) => {
+                const scoreDiv = document.createElement('div');
+                scoreDiv.className = `flex justify-between items-center p-3 rounded ${index === 0 ? 'bg-yellow-600' : 'bg-gray-700'}`;
+                scoreDiv.innerHTML = `
+                    <span class="font-semibold">${index + 1}. ${name}</span>
+                    <span class="font-bold">${score} Punkte</span>
+                `;
+                finalScoresList.appendChild(scoreDiv);
+            });
+        }
+
+        function displayHighscores() {
+            const highscores = getHighscores();
+            const highscoreList = document.getElementById('highscoreList');
+            
+            if (highscores.length === 0) {
+                highscoreList.innerHTML = '<p class="text-center text-gray-400">Noch keine Einträge vorhanden</p>';
+                return;
+            }
+            
+            highscoreList.innerHTML = '';
+            highscores.forEach((entry, index) => {
+                const entryDiv = document.createElement('div');
+                entryDiv.className = `flex justify-between items-center p-4 rounded-lg ${index < 3 ? 'bg-gradient-to-r from-yellow-600 to-yellow-700' : 'bg-gray-700'}`;
+                entryDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="text-2xl mr-3">${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅'}</span>
+                        <div>
+                            <div class="font-bold">${entry.name}</div>
+                            <div class="text-sm text-gray-300">${entry.date}</div>
+                        </div>
+                    </div>
+                    <div class="text-xl font-bold">${entry.score}</div>
+                `;
+                highscoreList.appendChild(entryDiv);
+            });
+        }
+
+        function playAgain() {
+            if (gameState.mode === 'single') {
+                startSinglePlayer();
+            } else {
+                showWaitingRoom();
+            }
+        }
+
+        function resetGame() {
+            clearInterval(gameState.timer);
+            gameState.isGameActive = false;
+            gameState.currentQuestion = 0;
+            gameState.score = 0;
+            gameState.timeLeft = 30;
+        }
+
+        // YouTube-Hinweis Funktion
+        function playYouTubeHint() {
+            const question = gameState.questions[gameState.currentQuestion];
+            const playBtn = document.getElementById('playHintBtn');
+            
+            if (question.youtubeUrl) {
+                window.open(question.youtubeUrl, '_blank');
+                
+                playBtn.textContent = '🎵 YouTube geöffnet!';
+                playBtn.disabled = true;
+                
+                setTimeout(() => {
+                    playBtn.textContent = '🔊 Song auf YouTube anhören';
+                    playBtn.disabled = false;
+                }, 3000);
+            } else {
+                alert('Leider kein YouTube-Link für diesen Song verfügbar.');
+            }
+        }
+
+        // Online-Multiplayer Simulation
+        function simulateOnlineConnection() {
+            return {
+                connected: true,
+                latency: Math.floor(Math.random() * 50) + 20,
+                players: Math.floor(Math.random() * 12) + 3
+            };
+        }
+
+        // Initialisierung
+        document.addEventListener('DOMContentLoaded', function() {
+            showMainMenu();
+            
+            const connection = simulateOnlineConnection();
+            if (connection.connected) {
+                document.getElementById('playerCount').textContent = connection.players;
+                document.getElementById('headerPlayerCount').textContent = connection.players;
+                
+                setInterval(() => {
+                    const newConnection = simulateOnlineConnection();
+                    document.getElementById('playerCount').textContent = newConnection.players;
+                    document.getElementById('headerPlayerCount').textContent = newConnection.players;
+                }, 30000);
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'979ccce8b5f118d7',t:'MTc1Njk4MTcxMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
